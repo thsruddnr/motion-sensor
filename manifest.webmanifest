@@ -1,0 +1,2 @@
+{"name":"J.A.R.V.I.S 모션 센서","short_name":"모션센서","start_url":"./","scope":"./","display":"standalone","background_color":"#0A0A0C","theme_color":"#0A0A0C","lang":"ko",
+"icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}

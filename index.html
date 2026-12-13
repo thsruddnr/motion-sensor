@@ -50,8 +50,8 @@ details summary{cursor:pointer;font-size:13px;color:var(--gold)}
 
   <div class="pn">
     <div class="lab"><span>SETTINGS</span><span id="cnt">감지 0회</span></div>
-    <label class="s">민감도 <input type="range" id="sens" min="1" max="10" value="6"> <b id="sensv">6</b></label>
-    <label class="s">알림 간격 <select id="cool" style="width:auto"><option value="10">10초</option><option value="30" selected>30초</option><option value="60">1분</option><option value="300">5분</option></select></label>
+    <label class="s">민감도 <input type="range" id="sens" min="1" max="10" value="8"> <b id="sensv">8</b></label>
+    <label class="s">알림 간격 <select id="cool" style="width:auto"><option value="10" selected>10초</option><option value="30">30초</option><option value="60">1분</option><option value="300">5분</option></select></label>
     <div class="row"><button id="bSound" class="on">소리 ON</button><button id="bVib" class="on">진동 ON</button><button id="bNoti">알림 OFF</button><button id="bSave">자동저장 OFF</button></div>
     <details><summary>AI 분석 설정 (Claude)</summary>
       <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
@@ -80,12 +80,12 @@ const v=$('v'),ov=$('ov'),og=ov.getContext('2d');
 const W=160,H=120,work=document.createElement('canvas');work.width=W;work.height=H;const wg=work.getContext('2d',{willReadFrequently:true});
 let stream=null,facing='environment',prev=null,running=false,raf=0,warm=0,lastHit=0,count=0,lock=null,events=[];
 const LS={get:(k,d)=>{try{const x=localStorage.getItem('jvm-'+k);return x===null?d:JSON.parse(x)}catch(e){return d}},set:(k,x)=>{try{localStorage.setItem('jvm-'+k,JSON.stringify(x))}catch(e){}}};
-const opt={sound:LS.get('sound',true),vib:LS.get('vib',true),noti:LS.get('noti',false),save:LS.get('save',false),ai:LS.get('ai',false),sens:LS.get('sens',6),cool:LS.get('cool',30),model:LS.get('model','claude-haiku-5-5'),aiq:LS.get('aiq','')};
+const opt={sound:LS.get('sound',true),vib:LS.get('vib',true),noti:LS.get('noti',false),save:LS.get('save',false),ai:LS.get('ai',false),sens:LS.get('sens2',8),cool:LS.get('cool2',10),model:LS.get('model','claude-haiku-5-5'),aiq:LS.get('aiq','')};
 function setSt(s,t){$('dot').className='dot '+s;$('stt').textContent=t}
 function tog(id,key,on,off){const b=$(id);const f=()=>{b.textContent=opt[key]?on:off;b.classList.toggle('on',!!opt[key])};f();b.onclick=async()=>{opt[key]=!opt[key];if(key==='noti'&&opt.noti){if(!('Notification'in window)){alert('이 브라우저는 알림을 지원하지 않습니다.');opt.noti=false}else{const p=await Notification.requestPermission();if(p!=='granted')opt.noti=false}}if(key==='ai'&&opt.ai&&!getKey()){alert('먼저 API 키를 입력하고 저장하세요.');opt.ai=false}LS.set(key,opt[key]);f()}}
 tog('bSound','sound','소리 ON','소리 OFF');tog('bVib','vib','진동 ON','진동 OFF');tog('bNoti','noti','알림 ON','알림 OFF');tog('bSave','save','자동저장 ON','자동저장 OFF');tog('bAI','ai','ON','OFF');
-$('sens').value=opt.sens;$('sensv').textContent=opt.sens;$('sens').oninput=e=>{opt.sens=+e.target.value;$('sensv').textContent=opt.sens;LS.set('sens',opt.sens)};
-$('cool').value=String(opt.cool);$('cool').onchange=e=>{opt.cool=+e.target.value;LS.set('cool',opt.cool)};
+$('sens').value=opt.sens;$('sensv').textContent=opt.sens;$('sens').oninput=e=>{opt.sens=+e.target.value;$('sensv').textContent=opt.sens;LS.set('sens2',opt.sens)};
+$('cool').value=String(opt.cool);$('cool').onchange=e=>{opt.cool=+e.target.value;LS.set('cool2',opt.cool)};
 $('model').value=opt.model;$('model').onchange=e=>{opt.model=e.target.value;LS.set('model',opt.model)};
 $('aiq').value=opt.aiq;$('aiq').onchange=e=>{opt.aiq=e.target.value;LS.set('aiq',opt.aiq)};
 function getKey(){try{return localStorage.getItem('jvm-key')||''}catch(e){return ''}}
@@ -100,21 +100,21 @@ async function camOn(){
   catch(e){$('msg').classList.remove('hide');$('msg').textContent=e&&e.name==='NotAllowedError'?'카메라 권한이 거부되었습니다. 주소창 왼쪽 아이콘 → 권한에서 카메라를 허용해 주세요.':'카메라를 켤 수 없습니다: '+(e&&e.message||e);return false}}
 function camOff(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}v.srcObject=null}
 async function wake(on){try{if(on&&'wakeLock'in navigator){lock=await navigator.wakeLock.request('screen')}else if(lock){await lock.release();lock=null}}catch(e){}}
-async function start(){if(running)return;if(!(await camOn()))return;running=true;prev=null;warm=performance.now()+2500;$('go').textContent='감시 중지';$('go').classList.remove('pri');setSt('arm','감시 중');wake(true);loop()}
+async function start(){if(running)return;if(!(await camOn()))return;running=true;prev=null;hist=[];warm=performance.now()+2500;$('go').textContent='감시 중지';$('go').classList.remove('pri');setSt('arm','감시 중');wake(true);loop()}
 function stop(){running=false;cancelAnimationFrame(raf);camOff();wake(false);$('go').textContent='감시 시작';$('go').classList.add('pri');setSt('','대기');$('msg').classList.remove('hide');$('msg').textContent='감시가 멈췄습니다.';og.clearRect(0,0,ov.width,ov.height);$('lv').style.width='0'}
 $('go').onclick=()=>running?stop():start();
-$('flip').onclick=async()=>{facing=facing==='environment'?'user':'environment';if(running){camOff();prev=null;warm=performance.now()+1500;await camOn()}};
-document.addEventListener('visibilitychange',async()=>{if(!running)return;if(document.hidden){camOff();setSt('','일시정지')}else{await camOn();prev=null;warm=performance.now()+1500;wake(true);setSt('arm','감시 중')}});
+$('flip').onclick=async()=>{facing=facing==='environment'?'user':'environment';if(running){camOff();prev=null;hist=[];warm=performance.now()+1500;await camOn()}};
+document.addEventListener('visibilitychange',async()=>{if(!running)return;if(document.hidden){camOff();setSt('','일시정지')}else{await camOn();prev=null;hist=[];warm=performance.now()+1500;wake(true);setSt('arm','감시 중')}});
 
 // ---------- 움직임 감지 ----------
-let tick=0;
+let tick=0,hist=[];
 function loop(){if(!running)return;raf=requestAnimationFrame(loop);if(++tick%3)return;if(!v.videoWidth)return;
   wg.drawImage(v,0,0,W,H);const d=wg.getImageData(0,0,W,H).data,g=new Uint8Array(W*H);
   for(let i=0,j=0;j<g.length;i+=4,j++)g[j]=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;
-  if(!prev){prev=g;return}
+  hist.push(g);if(hist.length>4)hist.shift();if(hist.length<4)return;prev=hist[0];
   const thr=46-opt.sens*3.5;let n=0,x0=W,y0=H,x1=0,y1=0;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=y*W+x;if(Math.abs(g[k]-prev[k])>thr){n++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
-  for(let k=0;k<g.length;k++)prev[k]=(prev[k]*3+g[k])>>2;
+  
   const ratio=n/(W*H);$('lv').style.width=Math.min(100,ratio*100*8)+'%';
   const need=0.03-opt.sens*0.0026;
   ov.width=ov.clientWidth;ov.height=ov.clientHeight;og.clearRect(0,0,ov.width,ov.height);
